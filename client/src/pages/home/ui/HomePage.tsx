@@ -1,3 +1,4 @@
+import { loadVoiceSelections, saveVoiceSelections } from '../../../shared/lib/tts/voices'
 import {
   Box,
   Button,
@@ -34,11 +35,7 @@ import {
 } from '../../../features/play-word'
 import { RecordWordDialog } from '../../../features/record-word'
 import { CreateSessionForm } from '../../../features/create-listening-session'
-import {
-  loadPiperSelections,
-  savePiperSelections,
-  type PiperLanguage,
-} from '../../../shared/lib/tts/piper'
+import type { PiperLanguage } from '../../../shared/lib/tts/piper'
 
 type Status = 'loading' | 'success' | 'error'
 
@@ -69,7 +66,7 @@ function HomePage() {
   const [sessionsError, setSessionsError] = useState('')
   const request = useRef<AbortController | null>(null)
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([])
-  const [selectedVoices, setSelectedVoices] = useState(loadPiperSelections)
+  const [selectedVoices, setSelectedVoices] = useState(loadVoiceSelections)
   const [recordingWord, setRecordingWord] = useState<IWord | null>(null)
   const [editingWord, setEditingWord] = useState<IWord | null>(null)
   const [translationSources, setTranslationSources] = useState<
@@ -87,7 +84,7 @@ function HomePage() {
   function handleVoiceChange(language: PiperLanguage, voiceId: string) {
     stop()
     const updatedVoices = { ...selectedVoices, [language]: voiceId }
-    savePiperSelections(updatedVoices)
+    saveVoiceSelections(updatedVoices)
     setSelectedVoices(updatedVoices)
   }
 
@@ -517,7 +514,7 @@ function HomePage() {
                       )
                     }}
                   >
-                    <MenuItem value="tts">Голос Piper</MenuItem>
+                    <MenuItem value="tts">Автоозвучка</MenuItem>
                     <MenuItem value="recording">Моя запись</MenuItem>
                   </Select>
                 )}

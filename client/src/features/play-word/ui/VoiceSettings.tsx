@@ -1,5 +1,6 @@
 import { Box, Typography, Button, Menu, MenuItem } from '@mui/material'
 import { useState } from 'react'
+import { EDGE_VOICES } from '../../../shared/lib/tts/voices'
 import {
   PIPER_VOICES,
   type PiperLanguage,
@@ -45,7 +46,7 @@ export function VoiceSettings({
   }
 
   const filteredVoices =
-    selectedLanguage === null ? [] : PIPER_VOICES[selectedLanguage].voices
+    selectedLanguage === null ? [] : [...EDGE_VOICES[selectedLanguage], ...PIPER_VOICES[selectedLanguage].voices]
 
   return (
     <Box
@@ -117,6 +118,10 @@ export function VoiceSettings({
               key={voice.id}
               onClick={() => selectVoice(voice.id)}
               selected={selectedVoices[selectedLanguage] === voice.id}
+              sx={voice.id.endsWith('Neural') ? {
+                '&&': { color: '#626d37', bgcolor: '#eef0df' },
+                '&&:hover, &&.Mui-selected': { color: '#4e5929', bgcolor: '#dce2bf' },
+              } : undefined}
             >
               {voice.label}
             </MenuItem>

@@ -3,9 +3,9 @@ import { connectDB } from '../server/src/config/db.js'
 
 export default async function handler(req, res) {
   try {
-    await connectDB()
-
     req.url = req.url.replace(/^\/api(?=\/|$)/, '') || '/'
+    // Speech does not need MongoDB (and must also work during a DB outage).
+    if (!/^\/tts\/?(?:\?|$)/.test(req.url)) await connectDB()
 
     return app(req, res)
   } catch (error) {
