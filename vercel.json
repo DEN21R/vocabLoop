@@ -1,6 +1,6 @@
 {
   "regions": ["fra1"],
-  "functions": { "api/index.mjs": { "maxDuration": 20 } },
+  "functions": { "api/index.mjs": { "maxDuration": 60 } },
   "installCommand": "npm install --prefix client && npm install --prefix server",
   "buildCommand": "npm run build --prefix client",
   "outputDirectory": "client/dist",

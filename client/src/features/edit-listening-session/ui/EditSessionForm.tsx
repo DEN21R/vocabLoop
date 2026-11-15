@@ -288,6 +288,7 @@ export default function EditSessionForm({
           }}
         />
       )}
+      {playback.message && <Typography role="status">{playback.message}</Typography>}
       {playback.error && (
         <Typography color="error" role="alert">{playback.error}</Typography>
       )}

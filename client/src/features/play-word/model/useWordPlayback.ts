@@ -6,6 +6,7 @@ import { piperLanguage, type PiperSelections } from '../../../shared/lib/tts/pip
 export function useWordPlayback(selectedVoices: PiperSelections) {
   const [activeWordId, setActiveWordId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
   const playbackRef = useRef<{ controller: AbortController; context: AudioContext | null } | null>(null)
 
   async function playWord(word: IWord, translationSource: 'tts' | 'recording' = 'tts') {
@@ -13,7 +14,7 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
     const playback = { controller: new AbortController(), context: null as AudioContext | null }
     const signal = playback.controller.signal
     playbackRef.current = playback
-    setActiveWordId(word._id); setError(null)
+    setActiveWordId(word._id); setError(null); setMessage('')
     try {
       const context = new AudioContext()
       playback.context = context
@@ -27,7 +28,9 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
         if (phase === 'translation' && recording) audio = recording
         else {
           const language = piperLanguage(phase === 'original' ? word.sourceLanguage : word.targetLanguage)
-          audio = await getSpeechAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, () => {})
+          audio = await getSpeechAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, (value) => {
+            if (value.includes('Piper')) setMessage(value)
+          })
         }
         signal.throwIfAborted()
         const buffer = await context.decodeAudioData(await audio.arrayBuffer())
@@ -70,5 +73,5 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
     playbackRef.current = null
   }, [stop])
 
-  return { playWord, stop, activeWordId, isPlaying: activeWordId !== null, error }
+  return { playWord, stop, activeWordId, isPlaying: activeWordId !== null, error, message }
 }

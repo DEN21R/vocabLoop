@@ -79,6 +79,7 @@ function HomePage() {
     activeWordId,
     isPlaying,
     error: playbackError,
+    message: playbackMessage,
   } = useWordPlayback(selectedVoices)
 
   function handleVoiceChange(language: PiperLanguage, voiceId: string) {
@@ -584,6 +585,7 @@ function HomePage() {
             hasRecording={recordingWord?.hasRecording ?? false}
             onDeleted={handleRecordingDeleted}
           />
+          {playbackMessage && <Typography role="status">{playbackMessage}</Typography>}
           {playbackError && (
             <Typography color="error">{playbackError}</Typography>
           )}

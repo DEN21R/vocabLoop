@@ -16,12 +16,13 @@ router.get('/', async (req, res) => {
       !Object.hasOwn(EDGE_VOICES, lang) || !['female', 'male'].includes(gender)) {
     return res.status(400).json({ error: 'Expected text (1–1000 characters), lang (ru/uk/de/en), gender (female/male).' })
   }
-  const tts = new MsEdgeTTS({ connectionTimeoutMs: 5000, synthesisTimeoutMs: 8000 })
-  const timeout = setTimeout(() => tts.close(), 12_000)
+  const voice = EDGE_VOICES[lang][gender]
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: 10_000, synthesisTimeoutMs: 30_000 })
+  const timeout = setTimeout(() => tts.close(), 45_000)
   const disconnect = () => { if (!res.writableEnded) tts.close() }
   res.on('close', disconnect)
   try {
-    await tts.setMetadata(EDGE_VOICES[lang][gender], OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
     // toStream accepts SSML text, so never pass user markup through.
     const escaped = text.trim().replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char])
     const { audioStream } = tts.toStream(escaped)
@@ -33,7 +34,7 @@ router.get('/', async (req, res) => {
     res.set('Cache-Control', 'public, max-age=86400, s-maxage=604800')
     res.type('audio/mpeg').send(audio)
   } catch (error) {
-    console.error('Edge-TTS:', error.message)
+    console.error('Edge-TTS:', { voice, characters: text.length, error: error.message })
     if (!res.destroyed) res.status(503).set('Cache-Control', 'no-store').json({ error: 'Edge-TTS unavailable' })
   } finally {
     clearTimeout(timeout)

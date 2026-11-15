@@ -3,8 +3,6 @@ import { getPiperAudio } from './piperAudio'
 import { loadPiperSelections, type PiperRequest } from './piper'
 import { EDGE_VOICES } from './voices'
 
-let retryAfter = 0
-
 export async function getSpeechAudio(request: PiperRequest, signal: AbortSignal, status: (message: string) => void): Promise<Blob> {
   signal.throwIfAborted()
   const voice = EDGE_VOICES[request.language].find((item) => item.id === request.voice) ??
@@ -21,22 +19,24 @@ export async function getSpeechAudio(request: PiperRequest, signal: AbortSignal,
     if (cached) return cached.blob()
   } catch { /* Online playback can work without storage. */ }
   signal.throwIfAborted()
-  if (navigator.onLine && Date.now() >= retryAfter) {
+  if (navigator.onLine) {
     try {
       status('Озвучка Edge…')
       const response = await fetch(`${api.defaults.baseURL}/tts?${query}`, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(50_000)]),
       })
-      if (!response.ok || !response.headers.get('Content-Type')?.includes('audio/mpeg')) throw new Error('Edge-TTS unavailable')
+      if (!response.ok) throw new Error(`Edge-TTS: HTTP ${response.status}`, { cause: response.status })
+      if (!response.headers.get('Content-Type')?.includes('audio/mpeg')) throw new Error('Edge-TTS returned no audio')
       const audio = await response.blob()
       if (!audio.size) throw new Error('Empty Edge-TTS audio')
       signal.throwIfAborted()
       try { await cache?.put(key, new Response(audio, { headers: { 'Content-Type': 'audio/mpeg' } })) } catch { /* A full cache must not prevent playback. */ }
       return audio
-    } catch {
+    } catch (error) {
       signal.throwIfAborted()
-      // One failed request pauses network attempts for the rest of a short preparation.
-      retryAfter = Date.now() + 60_000
+      // Invalid input is not an outage: show the error instead of changing voices.
+      if (error instanceof Error && typeof error.cause === 'number' && error.cause < 500) throw error
+      console.warn(`Edge-TTS ${voice.id}: using Piper for this text only`, error)
     }
   }
   status('Edge недоступен — резервная озвучка Piper…')
