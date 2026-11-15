@@ -28,9 +28,7 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
         if (phase === 'translation' && recording) audio = recording
         else {
           const language = piperLanguage(phase === 'original' ? word.sourceLanguage : word.targetLanguage)
-          audio = await getSpeechAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, (value) => {
-            if (value.includes('Piper')) setMessage(value)
-          })
+          audio = await getSpeechAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, setMessage)
         }
         signal.throwIfAborted()
         const buffer = await context.decodeAudioData(await audio.arrayBuffer())
@@ -52,17 +50,21 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
         })
       }
     } catch (cause) {
-      if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'Не удалось озвучить слово')
+      if (!signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Не удалось озвучить слово')
+      }
     } finally {
       if (playback.context?.state !== 'closed') await playback.context?.close().catch(() => {})
       if (playbackRef.current === playback) {
         playbackRef.current = null
         setActiveWordId(null)
+        setMessage('')
       }
     }
   }
 
   const stop = useCallback(() => {
+    setMessage('')
     const playback = playbackRef.current
     playback?.controller.abort()
     if (playback?.context?.state !== 'closed') void playback?.context?.close().catch(() => {})

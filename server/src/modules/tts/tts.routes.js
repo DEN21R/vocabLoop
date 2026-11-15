@@ -1,11 +1,10 @@
 import { Router } from 'express'
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
 
-export const EDGE_VOICES = {
-  ru: { female: 'ru-RU-SvetlanaNeural', male: 'ru-RU-DmitryNeural' },
-  uk: { female: 'uk-UA-PolinaNeural', male: 'uk-UA-OstapNeural' },
-  de: { female: 'de-DE-KatjaNeural', male: 'de-DE-ConradNeural' },
-  en: { female: 'en-US-AvaNeural', male: 'en-US-AndrewNeural' },
+const FISH_VOICES = {
+  ru: { female: 'bf75c2e80b0e441485eeec20330a75fa', male: 'b871e425b6c0442baa5cf73f6c336bbe' },
+  uk: { female: '79b776e12bf0445fbcaebc736ff9a4c8', male: '43aa1ccf4746451ebdecc9c9168adfdd' },
+  de: { female: '3937b44b604249f18b94913daef94043', male: '7b7c88bf825a4ab3bca27d55c26ddf16' },
+  en: { female: '933563129e564b19a115bedd57b7406a', male: 'bf322df2096a46f18c579d0baa36f41d' },
 }
 
 const router = Router()
@@ -13,33 +12,30 @@ const router = Router()
 router.get('/', async (req, res) => {
   const { text, lang, gender = 'female' } = req.query
   if (typeof text !== 'string' || !text.trim() || text.length > 1000 || typeof lang !== 'string' ||
-      !Object.hasOwn(EDGE_VOICES, lang) || !['female', 'male'].includes(gender)) {
+      !Object.hasOwn(FISH_VOICES, lang) || !['female', 'male'].includes(gender)) {
     return res.status(400).json({ error: 'Expected text (1–1000 characters), lang (ru/uk/de/en), gender (female/male).' })
   }
-  const voice = EDGE_VOICES[lang][gender]
-  const tts = new MsEdgeTTS({ connectionTimeoutMs: 10_000, synthesisTimeoutMs: 30_000 })
-  const timeout = setTimeout(() => tts.close(), 45_000)
-  const disconnect = () => { if (!res.writableEnded) tts.close() }
-  res.on('close', disconnect)
+  const key = process.env.FISH_AUDIO_API_KEY
+  if (!key) return res.status(503).set('Cache-Control', 'no-store').json({ error: 'Fish Audio is not configured' })
+  const voice = FISH_VOICES[lang][gender]
   try {
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
-    // toStream accepts SSML text, so never pass user markup through.
-    const escaped = text.trim().replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char])
-    const { audioStream } = tts.toStream(escaped)
-    const chunks = []
-    for await (const chunk of audioStream) chunks.push(chunk)
-    const audio = Buffer.concat(chunks)
-    if (!audio.length) throw new Error('Empty Edge-TTS response')
-    // Vercel's CDN cache key includes the complete query: text, language and gender.
+    const response = await fetch('https://api.fish.audio/v1/tts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        model: 's2.1-pro-free',
+      },
+      body: JSON.stringify({ text: text.trim(), reference_id: voice, format: 'mp3' }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!response.ok) return res.status(response.status).set('Cache-Control', 'no-store').json({ error: 'Fish Audio unavailable' })
+    const audio = Buffer.from(await response.arrayBuffer())
+    if (!audio.length) throw new Error('Empty audio')
     res.set('Cache-Control', 'public, max-age=86400, s-maxage=604800')
     res.type('audio/mpeg').send(audio)
-  } catch (error) {
-    console.error('Edge-TTS:', { voice, characters: text.length, error: error.message })
-    if (!res.destroyed) res.status(503).set('Cache-Control', 'no-store').json({ error: 'Edge-TTS unavailable' })
-  } finally {
-    clearTimeout(timeout)
-    res.off('close', disconnect)
-    tts.close()
+  } catch {
+    if (!res.destroyed) res.status(503).set('Cache-Control', 'no-store').json({ error: 'Fish Audio unavailable' })
   }
 })
 
