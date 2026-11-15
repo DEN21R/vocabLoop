@@ -1,11 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Box, Button, IconButton, TextField, Typography } from '@mui/material'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded'
+import StopRoundedIcon from '@mui/icons-material/StopRounded'
+import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded'
 import type { ListeningSession } from '../../../entities/listening-session'
 import { updateWord, type IWord } from '../../../entities/word'
 import { updateSession } from '../api/updateSession'
 import ramLearnImage from '../../../shared/assets/ramLearn.png'
+import buttOrangeImage from '../../../shared/assets/butt_orange.png'
+import { useWordPlayback } from '../../play-word'
+import { loadPiperSelections } from '../../../shared/lib/tts/piper'
 
 interface Props {
   session: Omit<ListeningSession, 'words'> & { words: IWord[] }
@@ -26,6 +32,12 @@ export default function EditSessionForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [voices] = useState(loadPiperSelections)
+  const playback = useWordPlayback(voices)
+  const { stop } = playback
+  useEffect(() => {
+    if (activeWordId) stop()
+  }, [activeWordId, stop])
   const [learnedRam, setLearnedRam] = useState<{ key: number; top: number; left: number } | null>(null)
 
   function moveWord(index: number, direction: number) {
@@ -47,6 +59,7 @@ export default function EditSessionForm({
     setError('')
     try {
       await updateSession(session._id, { words: next.map((word) => word._id) })
+      if (playback.activeWordId === wordId) stop()
       setWords(next)
       onWordsChange(next)
     } catch {
@@ -67,6 +80,7 @@ export default function EditSessionForm({
       await updateWord(wordId, { isLearned: true })
       marked = true
       await updateSession(session._id, { words: next.map((word) => word._id) })
+      if (playback.activeWordId === wordId) stop()
       setWords(next)
       onWordsChange(next)
       setLearnedRam({
@@ -169,7 +183,7 @@ export default function EditSessionForm({
           <Typography sx={{ mb: 1 }}>
             {index + 1}. {word.original} — {word.translation}
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: { xs: 0.5, sm: 1 }, '& .MuiIconButton-root': { flexShrink: 0 } }}>
             <IconButton
               sx={{
                 color: '#f78811',
@@ -198,35 +212,60 @@ export default function EditSessionForm({
             >
               <KeyboardArrowDownIcon />
             </IconButton>
-            <Button
-              sx={{
-                fontWeight: 'bold',
-                textTransform: 'uppercase',
-                fontSize: '0.6rem',
-                color: '#f78811',
-                border: '2px #f78811 solid',
-                borderRadius: '12px',
-              }}
+            <IconButton
               type="button"
-              disabled={saving}
-              onClick={() => {
-                void removeWord(word._id)
+              aria-label="Воспроизвести слово"
+              disabled={saving || playback.isPlaying || activeWordId !== null}
+              onClick={() => { void playback.playWord(word, word.hasRecording ? 'recording' : 'tts') }}
+              sx={{
+                color: '#f78811', border: '2px #f78811 solid',
+                borderRadius: '50%', width: 36, height: 36,
               }}
             >
-              Убрать из сессии
-            </Button>
-            <Button
+              <PlayArrowRoundedIcon />
+            </IconButton>
+            <IconButton
               type="button"
+              aria-label="Остановить слово"
+              disabled={playback.activeWordId !== word._id}
+              onClick={stop}
+              sx={{
+                color: '#f78811', border: '2px #f78811 solid',
+                borderRadius: '50%', width: 36, height: 36,
+              }}
+            >
+              <StopRoundedIcon />
+            </IconButton>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, ml: 'auto', pl: { xs: 1.5, sm: 3 }, flexShrink: 0 }}>
+            <IconButton
+              type="button"
+              aria-label="Убрать из сессии"
+              title="Убрать из сессии"
+              disabled={saving}
+              onClick={() => { void removeWord(word._id) }}
+              sx={{
+                p: 0, borderRadius: '50%', width: 36, height: 36,
+                '&:hover': { bgcolor: 'transparent', filter: 'brightness(1.08)' },
+                '&.Mui-disabled': { opacity: 0.4 },
+              }}
+            >
+              <Box component="img" src={buttOrangeImage} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            </IconButton>
+            <IconButton
+              type="button"
+              aria-label="Выучил"
+              title="Выучил"
               disabled={saving}
               onClick={(event) => { void learnWord(word._id, event.currentTarget.getBoundingClientRect()) }}
               sx={{
-                fontWeight: 'bold', textTransform: 'uppercase', fontSize: '0.6rem',
-                color: '#fff', bgcolor: '#788447', border: '2px solid #788447', borderRadius: '12px',
+                color: '#fff', bgcolor: '#788447', border: '2px solid #788447',
+                borderRadius: '50%', width: 36, height: 36,
                 '&:hover': { bgcolor: '#626d37', borderColor: '#626d37' },
               }}
             >
-              Выучил
-            </Button>
+              <SchoolRoundedIcon />
+            </IconButton>
+            </Box>
           </Box>
         </Box>
       ))}
@@ -248,6 +287,9 @@ export default function EditSessionForm({
             },
           }}
         />
+      )}
+      {playback.error && (
+        <Typography color="error" role="alert">{playback.error}</Typography>
       )}
       {error && (
         <Typography color="error" role="alert">

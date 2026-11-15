@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRecording, type IWord } from '../../../entities/word'
 import { getPiperAudio } from '../../../shared/lib/tts/piperAudio'
 import { piperLanguage, type PiperSelections } from '../../../shared/lib/tts/piper'
@@ -59,16 +59,16 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
     }
   }
 
-  function stop() {
+  const stop = useCallback(() => {
     const playback = playbackRef.current
     playback?.controller.abort()
     if (playback?.context?.state !== 'closed') void playback?.context?.close().catch(() => {})
-  }
+  }, [])
 
   useEffect(() => () => {
     stop()
     playbackRef.current = null
-  }, [])
+  }, [stop])
 
   return { playWord, stop, activeWordId, isPlaying: activeWordId !== null, error }
 }
