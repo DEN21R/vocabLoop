@@ -11,7 +11,7 @@ import { updateSession } from '../api/updateSession'
 import ramLearnImage from '../../../shared/assets/ramLearn.png'
 import buttOrangeImage from '../../../shared/assets/butt_orange.png'
 import { useWordPlayback } from '../../play-word'
-import { loadPiperSelections } from '../../../shared/lib/tts/piper'
+import { loadVoiceSelections } from '../../../shared/lib/tts/voices'
 
 interface Props {
   session: Omit<ListeningSession, 'words'> & { words: IWord[] }
@@ -32,7 +32,7 @@ export default function EditSessionForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
-  const [voices] = useState(loadPiperSelections)
+  const [voices] = useState(loadVoiceSelections)
   const playback = useWordPlayback(voices)
   const { stop } = playback
   useEffect(() => {

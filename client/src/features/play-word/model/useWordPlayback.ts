@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRecording, type IWord } from '../../../entities/word'
-import { getPiperAudio } from '../../../shared/lib/tts/piperAudio'
+import { getSpeechAudio } from '../../../shared/lib/tts/speechAudio'
 import { piperLanguage, type PiperSelections } from '../../../shared/lib/tts/piper'
 
 export function useWordPlayback(selectedVoices: PiperSelections) {
@@ -27,7 +27,7 @@ export function useWordPlayback(selectedVoices: PiperSelections) {
         if (phase === 'translation' && recording) audio = recording
         else {
           const language = piperLanguage(phase === 'original' ? word.sourceLanguage : word.targetLanguage)
-          audio = await getPiperAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, () => {})
+          audio = await getSpeechAudio({ language, voice: selectedVoices[language], text: phase === 'original' ? word.original : word.translation }, signal, () => {})
         }
         signal.throwIfAborted()
         const buffer = await context.decodeAudioData(await audio.arrayBuffer())

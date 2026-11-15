@@ -1,5 +1,5 @@
 import { getRecording, type IWord } from '../../../entities/word'
-import { getPiperAudio } from '../../../shared/lib/tts/piperAudio'
+import { getSpeechAudio } from '../../../shared/lib/tts/speechAudio'
 import { piperLanguage, type PiperSelections } from '../../../shared/lib/tts/piper'
 import { pcmWav, wavHeader } from '../../../shared/lib/tts/piperText'
 
@@ -26,7 +26,7 @@ export async function buildSessionTrack(words: IWord[], intervalSeconds: number,
       if (phase === 'translation' && word.hasRecording) audio = await getRecording(word._id)
       else {
         const language = piperLanguage(phase === 'original' ? word.sourceLanguage : word.targetLanguage)
-        audio = await getPiperAudio({ language, voice: voices[language], text: phase === 'original' ? word.original : word.translation }, signal, (message) => status(`${label}. ${message}`))
+        audio = await getSpeechAudio({ language, voice: voices[language], text: phase === 'original' ? word.original : word.translation }, signal, (message) => status(`${label}. ${message}`))
       }
       signal.throwIfAborted()
       let decoded: AudioBuffer

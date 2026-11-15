@@ -1,8 +1,8 @@
+import { loadVoiceSelections } from '../../../shared/lib/tts/voices'
 import { useEffect, useState } from 'react'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import type { IWord } from '../../../entities/word'
 import {
-  loadPiperSelections,
   type PiperSelections,
 } from '../../../shared/lib/tts/piper'
 import { useSessionPlayer } from '../model/useSessionPlayer'
@@ -17,7 +17,7 @@ export default function SessionPlayer({
   intervalSeconds: number
   onActiveWordChange: (wordId: string | null) => void
 }) {
-  const [voices] = useState(loadPiperSelections)
+  const [voices] = useState(loadVoiceSelections)
   return (
     <Box sx={{ mb: 3 }}>
       <Playback
