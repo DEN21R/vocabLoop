@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import RegisterPage from '../pages/register'
 import LoginPage from '../pages/login'
 import ProtectedRoute from './router/ProtectedRoute'
+import GuestRoute from './router/GuestRoute'
 import HomePage from '../pages/home'
 import TitlePage from '../pages/title/titlePage'
 import Navigation from '../widgets/navigation'
@@ -28,9 +29,9 @@ function App() {
     >
       <Routes>
         <Route path="/" element={<Navigate to="/title" replace />} />
-        <Route path="/title" element={<TitlePage />} />
+        <Route path="/title" element={<GuestRoute><TitlePage /></GuestRoute>} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
 
         <Route
           path="/user"
