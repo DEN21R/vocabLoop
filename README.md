@@ -55,6 +55,16 @@ This personal project is actively used by my family for language learning.
 
 The frontend is organized into application, pages, widgets, features, entities and shared modules.
 
+## Screenshots
+
+![VocabLoop screenshot 1](1v.png)
+
+![VocabLoop screenshot 2](2v.png)
+
+![VocabLoop screenshot 3](3v.png)
+
+![VocabLoop screenshot 4](4v.png)
+
 ## Author
 
 DEN21R
