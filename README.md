@@ -1,0 +1,54 @@
+# VocabLoop
+
+A full-stack web application for learning foreign languages through vocabulary practice, pronunciation and personalized listening sessions.
+
+## Features
+
+- Personal vocabulary collection.
+- Automatic translation using the Groq API.
+- Audio pronunciation with configurable voices.
+- Personal voice recording and playback.
+- Custom listening sessions for vocabulary practice.
+- Vocabulary learning statistics.
+- User registration, authentication and profile management.
+
+## Tech Stack
+
+**Frontend**
+- React
+- TypeScript
+- Material UI
+- React Router
+- Axios
+- Vite
+
+**Backend**
+- Node.js
+- Express
+- MongoDB
+- Mongoose
+- JWT authentication
+- bcrypt
+- REST API
+
+**AI & Audio**
+- Groq API
+- Fish Audio
+- Piper TTS
+- ONNX Runtime Web
+
+**Deployment**
+- Vercel
+- Serverless Functions
+
+## Project Structure
+
+- `client/` — React and TypeScript frontend.
+- `server/` — Express backend, API routes and database models.
+- `api/` — Vercel serverless API entry point.
+
+The frontend is organized into application, pages, widgets, features, entities and shared modules.
+
+## Author
+
+DEN21R
