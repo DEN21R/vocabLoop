@@ -2,6 +2,12 @@
 
 A full-stack web application for learning foreign languages through vocabulary practice, pronunciation and personalized listening sessions.
 
+This personal project is actively used by my family for language learning.
+
+## Live Application
+
+[Open VocabLoop](https://vocabloop-lac.vercel.app/)
+
 ## Features
 
 - Personal vocabulary collection.
